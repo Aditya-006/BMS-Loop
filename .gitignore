@@ -1,0 +1,19 @@
+node_modules
+dist
+.DS_Store
+.vercel
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local runtime data and exports (training labels, trained models, backups)
+server/data/*
+!server/data/.gitkeep
+backups/
+
+# Live-check photos and report
+scripts/fixtures/live/*
+!scripts/fixtures/live/README.md
+verify-report.json
