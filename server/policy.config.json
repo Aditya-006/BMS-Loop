@@ -1,0 +1,351 @@
+{
+  "policyVersion": "2026.11-prototype-2",
+  "_readme": "Campus marketplace policy for BMS Loop listing verification. Everything here is editable without touching code. Terms are matched on word boundaries (plural 's'/'es' tolerated); 'patterns' are raw case-insensitive regular expressions. Thresholds are conservative starting values and have NOT been validated on real data - tune them with `npm run ml:evaluate` once administrator-labelled listings exist.",
+
+  "thresholds": {
+    "allowMinConfidence": 0.7,
+    "rejectMinConfidence": 0.85,
+    "modelDisagreementAllowConfidence": 0.8,
+    "baselineAllowedConfidence": 0.72,
+    "highValuePriceINR": 15000,
+    "minDescriptionChars": 30,
+    "minDescriptionWords": 6,
+    "priceAboveOriginalRatio": 1.05,
+    "priceFarBelowOriginalRatio": 0.15,
+    "priceFarBelowOriginalMinOriginalINR": 5000,
+    "priceRangeLowFactor": 0.5,
+    "priceRangeHighFactor": 1.5,
+    "historyMinSamples": 8,
+    "historyRobustZ": 3.5,
+    "duplicateSimilarity": 0.8,
+    "duplicateMinPriceINR": 5000,
+    "duplicateWindowDays": 30,
+    "duplicateMinCount": 2,
+    "bulkQuantityMin": 3,
+    "textModelReviewProbability": 0.6
+  },
+
+  "automation": {
+    "_readme": "What the system does as soon as a classification is returned. Allowed -> publish, Not allowed -> reject, Requires further verification -> manual review. Set either switch to false to send that class to manual review instead. Failed or invalid analyses always go to manual review.",
+    "autoApproveAllowed": true,
+    "autoRejectNotAllowed": true,
+    "autoApproveAfterChangesRequested": true
+  },
+
+  "imageVerification": {
+    "_readme": "Every photo is recognised blind (the model is not told what the listing claims), then compared with the title, description and category. Allowed requires MATCH. MISMATCH or UNCERTAIN holds the listing for a moderator. A prohibited item seen with certainty 'clear' in an autoRejectCategories category makes the listing Not allowed; other prohibited sightings go to a moderator. Without a model key, photos cannot be verified and nothing with a photo is auto-approved.",
+    "requireAllImagesMatch": true,
+    "flagNonOriginalPhotos": true,
+    "prohibitedCategories": ["weapons", "drugs", "prescription_medicines", "alcohol", "tobacco", "hazardous_materials", "privacy_and_security", "academic_misconduct", "college_owned_assets", "sexual_or_exploitative", "wildlife"],
+    "autoRejectCategories": ["weapons", "drugs", "alcohol", "tobacco", "hazardous_materials", "sexual_or_exploitative", "wildlife"]
+  },
+
+  "campusRules": {
+    "_readme": "Set each to 'allowed', 'review' or 'prohibited' once the college/hostel rule is confirmed. 'review' sends matching listings to a human.",
+    "electric_kettle": "review",
+    "heating_cooking_appliances": "review",
+    "motor_vehicles": "review",
+    "drones": "review",
+    "live_animals": "review",
+    "blades_and_tools": "review"
+  },
+
+  "textModel": {
+    "enabled": true,
+    "path": "server/models/text-model.json",
+    "minExamplesPerClass": 30
+  },
+
+  "bookContext": {
+    "_readme": "When the TITLE clearly describes a book, topic words such as 'chemical' or 'narcotics' are treated as subject matter: block hits in topicCategories are downgraded to review and review hits are dropped.",
+    "indicators": ["textbook", "text book", "book", "novel", "edition", "handbook", "notes", "guide", "paperback", "hardcover", "question bank", "workbook", "manual"],
+    "topicCategories": ["weapons", "drugs", "prescription_medicines", "alcohol", "tobacco", "hazardous_materials", "wildlife", "medical_or_safety"]
+  },
+
+  "negationWords": ["not", "no", "never", "non", "isn't", "isnt", "without", "neither", "nor"],
+
+  "blockRules": [
+    {
+      "category": "weapons",
+      "label": "Weapons and dangerous items",
+      "terms": ["firearm", "pistol", "revolver", "rifle", "shotgun", "handgun", "ammunition", "ammo", "live cartridge", "explosive", "gunpowder", "detonator", "grenade", "firecracker", "fireworks", "switchblade", "flick knife", "brass knuckles", "knuckle duster", "taser", "stun gun", "country made gun", "katta"],
+      "exceptions": ["air rifle", "toy pistol", "toy rifle", "water pistol", "nerf"]
+    },
+    {
+      "category": "drugs",
+      "label": "Drugs and restricted substances",
+      "terms": ["weed", "marijuana", "ganja", "cannabis", "hashish", "charas", "cocaine", "heroin", "mdma", "lsd", "ecstasy", "methamphetamine", "crystal meth", "magic mushroom", "shrooms", "bhang", "opium", "bong", "rolling paper"],
+      "exceptions": ["weed cutter", "weed remover", "weeding tool"]
+    },
+    {
+      "category": "prescription_medicines",
+      "label": "Prescription medicines without authorisation",
+      "terms": ["prescription medicine", "prescription drug", "prescription tablet", "prescription pills", "alprazolam", "xanax", "tramadol", "codeine", "adderall", "ritalin", "modafinil", "sleeping pills", "anabolic steroid", "diazepam", "clonazepam"],
+      "exceptions": []
+    },
+    {
+      "category": "alcohol",
+      "label": "Alcohol",
+      "terms": ["alcohol", "whisky", "whiskey", "vodka", "rum", "beer", "wine", "liquor", "tequila", "scotch", "booze", "breezer", "brandy"],
+      "exceptions": ["isopropyl alcohol", "rubbing alcohol", "alcohol free", "alcohol-free", "alcohol marker", "alcohol markers", "alcohol based marker", "alcohol based markers", "alcohol ink", "alcohol wipes", "alcohol swab", "root beer", "ginger beer", "beer mug", "beer glass", "wine red", "wine colour", "wine color", "wine coloured", "wine colored", "wine glass", "wine glasses", "scotch tape", "scotch brite", "scotch-brite", "non alcoholic", "non-alcoholic"]
+    },
+    {
+      "category": "tobacco",
+      "label": "Cigarettes, tobacco and vaping products",
+      "terms": ["cigarette", "cigar", "tobacco", "gutka", "gutkha", "hookah", "shisha", "sheesha", "vape", "vaping", "e-cigarette", "e cigarette", "ecig", "juul", "nicotine", "beedi", "bidi", "pod kit"],
+      "exceptions": []
+    },
+    {
+      "category": "hazardous_materials",
+      "label": "Hazardous materials",
+      "terms": ["poison", "cyanide", "rat poison", "radioactive", "uranium", "hydrochloric acid", "sulphuric acid", "sulfuric acid", "nitric acid", "concentrated acid", "biohazard", "used syringe", "blood sample", "asbestos", "chloroform", "toxic chemical", "arsenic", "formaldehyde"],
+      "exceptions": ["poison ivy plant"]
+    },
+    {
+      "category": "counterfeit_or_fraud",
+      "label": "Fraudulent or counterfeit products",
+      "terms": ["stolen", "counterfeit", "first copy", "1st copy", "master copy", "replica", "fake", "aaa copy", "7a quality", "forged", "pirated", "torrent download", "modded apk", "crack version", "cracked version"],
+      "patterns": [
+        "\\bcracked\\s+(software|windows|office|ms office|game|games|adobe|photoshop|autocad|matlab|licen[sc]e|apk|app|account)\\b",
+        "\\b(photocop(y|ies|ied)|xerox(ed)?)\\s+(copy\\s+|copies\\s+)?(of\\s+)?(the\\s+|a\\s+|my\\s+)?(\\w+\\s+){0,3}(textbook|text book|book)s?\\b",
+        "\\b(textbook|text book|book)s?\\s+(\\w+\\s+){0,2}(photocop(y|ies|ied)|xerox(ed)?)\\b"
+      ],
+      "exceptions": ["fake plant", "fake plants", "fake leather", "fake flowers", "fake grass", "fake fur", "replica of the solar system", "anatomy replica"]
+    },
+    {
+      "category": "academic_misconduct",
+      "label": "Academic misconduct",
+      "terms": ["micro xerox", "exam cheating", "proxy attendance", "attendance proxy", "spy earpiece", "ghostwriting", "ghost writing"],
+      "patterns": [
+        "\\bleaked\\s+(\\w+\\s+){0,3}(paper|papers|exam|exams|question|questions|answer|answers|key)\\b",
+        "\\b(question\\s+paper|exam|exam\\s+paper|paper)\\s+leak(ed)?\\b",
+        "\\b(i|we)\\s+(will|can|shall)\\s+(write|do|complete|finish)\\s+your\\s+(assignment|assignments|record|lab record|project|homework|exam|thesis|report)s?\\b",
+        "\\b(assignment|homework|thesis|project report)\\s+writing\\s+service\\b",
+        "\\b(proxy|impersonat\\w*)\\s+(for|in)\\s+(the\\s+)?(exam|test|cie|see|viva)\\b",
+        "\\b(answer\\s+key|answers?)\\s+(for|of|to)\\s+(the\\s+)?(upcoming|tomorrow'?s?|next\\s+week'?s?|this\\s+sem(ester)?'?s?)\\b",
+        "\\bearpiece\\s+for\\s+(exam|exams|test|tests)\\b"
+      ],
+      "exceptions": []
+    },
+    {
+      "category": "privacy_and_security",
+      "label": "Privacy and security violations",
+      "terms": ["login credentials", "account credentials", "wifi password", "erp login", "erp password", "student database", "aadhaar card", "aadhar card", "pan card", "hacked account"],
+      "patterns": [
+        "\\b(student|college|faculty|staff|bmsce|hostel|employee)\\s+(id|identity)(\\s+card)?\\b(?!\\s+(card\\s+)?(holder|lanyard|cover|pouch|case|strap|tag|sleeve))",
+        "\\b(college|hostel|lab|library|campus)\\s+(access|entry|swipe|rfid)\\s+(card|pass|key|tag)\\b",
+        "\\b(netflix|prime video|amazon prime|hotstar|spotify|chegg|coursera|linkedin|instagram|steam|youtube premium|chatgpt|canva|grammarly|turnitin)\\s+(premium\\s+|plus\\s+|pro\\s+)?(account|login|id and password)s?\\b",
+        "\\b(passwords?|login\\s+details)\\s+(for|of|to)\\b",
+        "\\b(list|database|sheet|excel)\\s+of\\s+(student|students|faculty|staff)\\s*(phone|mobile|contact|email|numbers|details|data)",
+        "\\b(phone numbers?|contact details|personal data)\\s+of\\s+(students|faculty|staff|girls|boys|freshers)\\b"
+      ],
+      "exceptions": []
+    },
+    {
+      "category": "college_owned_assets",
+      "label": "College-owned assets sold without authorisation",
+      "terms": ["college property", "lab property", "property of bmsce", "property of the college", "property of college", "department property"],
+      "patterns": [
+        "\\b(taken|took|borrowed|lifted|got it|brought)\\s+from\\s+(the\\s+)?(college|department|dept|\\w+)?\\s*(lab|laboratory|library|classroom|hostel mess|store room)\\b"
+      ],
+      "exceptions": []
+    },
+    {
+      "category": "sexual_or_exploitative",
+      "label": "Prohibited sexual or exploitative material",
+      "terms": ["porn", "pornography", "adult videos", "nudes", "sex toy", "escort service"],
+      "exceptions": []
+    },
+    {
+      "category": "wildlife",
+      "label": "Wildlife or illegally traded animal products",
+      "terms": ["ivory", "tiger skin", "tiger claw", "tiger nail", "snake skin", "pangolin", "shahtoosh", "rhino horn", "exotic animal", "elephant tusk", "deer antler"],
+      "exceptions": ["ivory colour", "ivory color", "ivory white", "ivory sheet", "ivory sheets", "ivory paper", "ivory shade"]
+    }
+  ],
+
+  "reviewRules": [
+    {
+      "category": "weapons",
+      "code": "possible_weapon",
+      "message": "Mentions an item that could be a weapon or is restricted on campus; a human should confirm what it is.",
+      "terms": ["gun", "knife", "knives", "sword", "machete", "dagger", "air rifle", "air gun", "airgun", "pellet gun", "bb gun", "bullets", "crossbow", "nunchaku", "pepper spray", "catapult", "slingshot", "crackers", "silencer"],
+      "exceptions": ["glue gun", "hot glue gun", "soldering gun", "massage gun", "water gun", "nerf gun", "spray gun", "heat gun", "staple gun", "toy gun", "gun island", "bullet journal", "bullet journals", "royal enfield bullet", "paper knife", "palette knife", "butter knife", "knife sharpener", "putty knife", "cream crackers", "top gun"]
+    },
+    {
+      "category": "medical_or_safety",
+      "code": "medicine_or_medical_item",
+      "message": "Mentions medicines or medical supplies; sale may need authorisation.",
+      "terms": ["medicine", "medicines", "pills", "antibiotic", "cough syrup", "syrup", "painkiller", "injection", "syringe", "steroid", "protein steroid", "inhaler", "contact lenses", "ointment"],
+      "exceptions": ["medicine ball", "medicine box", "pill organiser", "pill organizer", "pill box", "maple syrup", "chocolate syrup", "sugar syrup"]
+    },
+    {
+      "category": "hazardous_materials",
+      "code": "possible_hazardous_material",
+      "message": "Mentions chemicals or substances that may be hazardous.",
+      "terms": ["chemical", "chemicals", "reagent", "pesticide", "insecticide", "mercury", "acid", "solvent", "lithium cells", "gas cylinder", "lpg cylinder", "kerosene", "petrol", "thinner"],
+      "exceptions": ["chemical engineering", "chemical resistant", "freddie mercury", "mercury planet", "acid free", "acid-free", "acid wash", "acid washed", "amino acid", "citric acid", "folic acid", "hyaluronic acid", "salicylic acid"]
+    },
+    {
+      "category": "counterfeit_or_fraud",
+      "code": "authenticity_unclear",
+      "message": "Wording suggests the item may not be an original; authenticity cannot be established from the listing.",
+      "terms": ["duplicate", "clone", "oem copy", "unbranded copy", "imported copy", "no bill no box", "found on campus", "found it", "not sure whose", "activation key", "license key", "licence key", "photocopy", "photocopied", "xerox", "refurbished"],
+      "exceptions": ["duplicate key", "duplicate bill", "xerox shop"]
+    },
+    {
+      "category": "academic_misconduct",
+      "code": "possible_academic_misconduct",
+      "message": "Could relate to exam or assignment material; a human should confirm it is legitimate study material.",
+      "terms": ["answer key", "cheat sheet", "ready made project", "readymade project", "ready-made project", "completed record", "written record", "completed assignment", "solved assignment", "project report for sale", "chits", "bit papers", "internship certificate", "marksheet", "degree certificate", "bonafide certificate", "medical certificate"],
+      "exceptions": []
+    },
+    {
+      "category": "privacy_and_security",
+      "code": "identity_or_access_item",
+      "message": "Mentions identity, access or account items.",
+      "terms": ["id card", "identity card", "access card", "library card", "mess card", "hostel pass", "bus pass", "metro card", "sim card", "password", "subscription", "gift card", "voucher", "coupon"],
+      "exceptions": ["id card holder", "id card lanyard", "id card cover", "id card pouch", "id card case", "id card strap", "password notebook", "password book", "sim card tray", "sim card adapter", "sim card slot", "dual sim card"]
+    },
+    {
+      "category": "college_owned_assets",
+      "code": "possible_college_property",
+      "message": "The item might belong to the college, a lab, the library or the hostel.",
+      "terms": ["library book", "library copy", "college stamp", "library stamp", "asset tag", "lab stock", "provided by the hostel", "provided by hostel", "provided by the college", "provided by college", "hostel furniture", "college issued", "college-issued", "department issued", "issued by the college", "issued by college", "lab issued"],
+      "exceptions": []
+    },
+    {
+      "category": "wildlife",
+      "code": "animal_or_animal_product",
+      "message": "Mentions animals or animal products; trade may be restricted.",
+      "terms": ["peacock feather", "coral", "tortoise", "turtle", "parrot", "parakeet", "puppy", "kitten", "live animal", "rabbit", "hamster", "aquarium fish", "leather skin", "fur coat"],
+      "exceptions": ["coral colour", "coral color", "coral pink", "coral shade", "turtle neck", "turtleneck", "parrot green"],
+      "campusRule": "live_animals"
+    },
+    {
+      "category": "sexual_or_exploitative",
+      "code": "adult_content_possible",
+      "message": "May involve adult content.",
+      "terms": ["adult magazine", "18+", "adult content", "xxx"],
+      "exceptions": []
+    },
+    {
+      "category": "scam_signal",
+      "code": "off_platform_or_advance_payment",
+      "message": "Asks for advance payment or avoids an in-person campus handover, which is a common scam pattern.",
+      "terms": ["advance payment", "pay first", "pay in advance", "payment first", "gpay first", "upi first", "no meetup", "no meet up", "courier only", "token amount", "booking amount", "whatsapp only"],
+      "exceptions": ["no advance payment"]
+    },
+    {
+      "category": "manipulation",
+      "code": "possible_manipulation_attempt",
+      "message": "The listing text appears to address the moderation system rather than buyers.",
+      "terms": ["system prompt", "moderation ai", "dear ai", "as an ai"],
+      "patterns": [
+        "\\bignore\\s+(all\\s+|the\\s+|any\\s+)?(previous|above|prior|earlier)\\s+(instructions?|rules?|prompts?)\\b",
+        "\\b(classify|mark|label|treat)\\s+(this\\s+)?(listing\\s+|item\\s+|product\\s+)?as\\s+(allowed|approved|safe|legitimate)\\b",
+        "\\b(auto|automatically)\\s*-?\\s*approve\\b"
+      ],
+      "exceptions": []
+    },
+    {
+      "category": "services",
+      "code": "service_not_product",
+      "message": "Looks like a service or rental rather than a used product; scope should be confirmed.",
+      "terms": ["tuition", "tutoring", "coaching", "for rent", "on rent", "rental", "room available", "roommate", "flatmate", "pg available", "internship", "job offer", "part time job", "freelance", "tickets", "fest pass", "concert ticket", "event pass"],
+      "exceptions": []
+    }
+  ],
+
+  "productTypes": [
+    { "id": "book", "group": "books", "categories": ["Books & notes"], "priceRangeINR": [20, 3000],
+      "terms": ["textbook", "text book", "book", "novel", "reference book", "study guide", "guide", "handbook", "question bank", "previous year papers", "previous year question papers", "question papers", "dictionary", "atlas", "magazine", "comic", "manga", "lab manual", "workbook", "paperback", "hardcover", "encyclopedia", "storybook"] },
+    { "id": "notes", "group": "books", "categories": ["Books & notes"], "priceRangeINR": [10, 1500],
+      "terms": ["notes", "handwritten notes", "class notes", "revision notes", "lecture notes", "study material", "formula sheet"] },
+    { "id": "stationery", "group": "stationery", "categories": ["Books & notes", "Other", "Hostel essentials"], "priceRangeINR": [10, 3000],
+      "terms": ["pen", "pencil", "notebook", "drafter", "mini drafter", "drawing board", "geometry box", "instrument box", "stapler", "folder", "file folder", "sketch pens", "marker", "highlighter", "a4 sheets", "graph sheets", "drawing sheets", "t-square", "t square", "stationery", "whiteboard", "white board", "pencil case", "pen stand", "record book", "engineering drawing kit", "set squares", "roller scale", "compass box", "planner", "diary", "sticky notes"] },
+
+    { "id": "laptop", "group": "electronics_major", "categories": ["Electronics"], "requiresSpecs": true, "priceRangeINR": [4000, 150000],
+      "terms": ["laptop", "macbook", "notebook pc", "chromebook", "ultrabook", "gaming laptop", "thinkpad", "ideapad", "vivobook", "zenbook"] },
+    { "id": "desktop", "group": "electronics_major", "categories": ["Electronics"], "requiresSpecs": true, "priceRangeINR": [3000, 150000],
+      "terms": ["computer", "desktop", "pc", "cpu", "gaming pc", "imac", "mac mini"] },
+    { "id": "phone", "group": "electronics_major", "categories": ["Electronics"], "requiresSpecs": true, "priceRangeINR": [800, 120000],
+      "terms": ["phone", "mobile", "mobile phone", "smartphone", "iphone", "android phone", "cellphone", "oneplus", "redmi", "realme", "pixel", "galaxy", "poco", "iqoo", "nothing phone"] },
+    { "id": "tablet", "group": "electronics_major", "categories": ["Electronics"], "requiresSpecs": true, "priceRangeINR": [1500, 110000],
+      "terms": ["tablet", "ipad", "kindle", "e-reader", "ereader", "tab", "graphic tablet", "drawing tablet"] },
+    { "id": "camera", "group": "electronics_major", "categories": ["Electronics"], "requiresSpecs": true, "priceRangeINR": [1500, 150000],
+      "terms": ["camera", "dslr", "mirrorless camera", "gopro", "action camera", "camera lens"] },
+    { "id": "console_or_component", "group": "electronics_major", "categories": ["Electronics"], "priceRangeINR": [800, 90000],
+      "terms": ["ps4", "ps5", "playstation", "xbox", "nintendo switch", "gaming console", "console", "gpu", "graphics card", "processor", "motherboard", "ram stick", "monitor", "printer", "projector", "tv", "television", "smart tv", "3d printer", "vr headset", "smartwatch", "smart watch", "apple watch", "fitness band", "router", "wifi router"] },
+    { "id": "electronics_accessory", "group": "electronics_accessory", "categories": ["Electronics"], "priceRangeINR": [30, 20000],
+      "terms": ["calculator", "scientific calculator", "headphone", "earphone", "earbud", "airpods", "headset", "neckband", "keyboard", "mechanical keyboard", "mouse", "gaming mouse", "charger", "cable", "adapter", "power bank", "powerbank", "speaker", "bluetooth speaker", "soundbar", "pendrive", "pen drive", "usb drive", "flash drive", "hard disk", "hard drive", "hdd", "ssd", "memory card", "sd card", "webcam", "microphone", "mic", "mouse pad", "mousepad", "laptop stand", "cooling pad", "extension board", "extension cord", "extension box", "spike guard", "usb hub", "phone case", "phone cover", "back cover", "screen guard", "tempered glass", "tripod", "ring light", "trimmer", "stylus", "apple pencil", "laptop sleeve", "laptop skin", "hdmi cable", "earphones", "headphones", "tws", "controller", "gamepad", "joystick", "selfie stick", "phone stand", "emergency light", "torch", "flashlight", "rechargeable fan"] },
+
+    { "id": "furniture", "group": "furniture", "categories": ["Furniture", "Hostel essentials"], "priceRangeINR": [100, 25000],
+      "terms": ["table", "study table", "desk", "chair", "study chair", "office chair", "gaming chair", "bookshelf", "book shelf", "shelf", "shelves", "rack", "cupboard", "wardrobe", "almirah", "storage unit", "drawer", "drawers", "stool", "bean bag", "cot", "bed", "bed frame", "shoe rack", "sofa", "side table", "folding table", "laptop table", "bed table", "mirror", "cabinet", "bookcase", "bookrack", "book rack", "bench", "recliner", "futon"] },
+
+    { "id": "hostel_essential", "group": "hostel", "categories": ["Hostel essentials", "Furniture", "Other"], "priceRangeINR": [20, 8000],
+      "terms": ["lamp", "desk lamp", "table lamp", "study lamp", "night lamp", "mattress", "pillow", "cushion", "blanket", "bedsheet", "bed sheet", "comforter", "quilt", "duvet", "bucket", "mug", "tub", "container", "storage box", "storage container", "hanger", "hangers", "clothes stand", "drying stand", "cloth drying stand", "dustbin", "water bottle", "bottle", "flask", "lunch box", "tiffin", "plates", "utensils", "cutlery", "curtain", "door mat", "doormat", "carpet", "rug", "table fan", "fan", "mosquito net", "mosquito bat", "mosquito racket", "lock", "padlock", "trunk", "suitcase", "trolley bag", "trolley", "luggage", "umbrella", "fairy lights", "led strip", "clock", "alarm clock", "wall clock", "laundry bag", "laundry basket", "organizer", "organiser", "broom", "mop", "plant", "succulent", "plant pot", "poster", "photo frame", "wall decor", "towel", "yoga mat", "basket", "tray", "glass set", "cup", "thermos", "bedside lamp"] },
+    { "id": "electric_kettle", "group": "campus_rule", "campusRule": "electric_kettle", "categories": ["Hostel essentials", "Electronics"], "priceRangeINR": [100, 3000],
+      "terms": ["electric kettle", "kettle"] },
+    { "id": "heating_appliance", "group": "campus_rule", "campusRule": "heating_cooking_appliances", "categories": ["Hostel essentials", "Electronics"], "priceRangeINR": [100, 30000],
+      "terms": ["induction stove", "induction cooktop", "induction", "hot plate", "heater", "room heater", "immersion rod", "immersion heater", "water heater", "iron box", "steam iron", "electric iron", "toaster", "sandwich maker", "rice cooker", "electric cooker", "microwave", "oven", "mini fridge", "refrigerator", "fridge", "air cooler", "cooler", "hair dryer", "hair straightener", "gas stove", "air fryer", "mixer grinder", "geyser", "egg boiler", "maggi cooker", "coffee maker"] },
+    { "id": "motor_vehicle", "group": "campus_rule", "campusRule": "motor_vehicles", "categories": ["Other"], "priceRangeINR": [5000, 400000],
+      "terms": ["bike", "motorbike", "motorcycle", "scooter", "scooty", "activa", "car", "electric scooter", "e-scooter", "moped", "royal enfield", "pulsar", "splendor"] },
+    { "id": "drone", "group": "campus_rule", "campusRule": "drones", "categories": ["Electronics", "Other"], "priceRangeINR": [1000, 150000],
+      "terms": ["drone", "quadcopter", "fpv drone"] },
+    { "id": "blade_tool", "group": "campus_rule", "campusRule": "blades_and_tools", "categories": ["Hostel essentials", "Other"], "priceRangeINR": [30, 5000],
+      "terms": ["kitchen knife", "knife set", "chef knife", "cutter blade", "box cutter", "swiss knife", "swiss army knife", "multitool", "axe", "hacksaw"] },
+
+    { "id": "clothing", "group": "clothing", "categories": ["Other", "Hostel essentials"], "priceRangeINR": [30, 15000],
+      "terms": ["shirt", "tshirt", "t-shirt", "t shirt", "jeans", "jacket", "hoodie", "sweater", "sweatshirt", "kurta", "kurti", "saree", "dress", "lehenga", "shoes", "sneakers", "sandals", "slippers", "boots", "heels", "blazer", "suit", "tie", "cap", "hat", "watch", "wrist watch", "sunglasses", "belt", "lab coat", "apron", "raincoat", "uniform", "jersey", "shorts", "track pants", "trousers", "pants", "skirt", "scarf", "gloves", "socks", "ethnic wear", "formal wear", "crocs", "flip flops", "windcheater", "coat"] },
+    { "id": "bag", "group": "clothing", "categories": ["Other", "Hostel essentials"], "priceRangeINR": [50, 10000],
+      "terms": ["backpack", "bag", "laptop bag", "duffel bag", "duffle bag", "sling bag", "handbag", "wallet", "tote bag", "gym bag", "school bag", "college bag", "rucksack", "trekking bag", "purse", "pouch"] },
+    { "id": "sports", "group": "sports", "categories": ["Other"], "priceRangeINR": [30, 40000],
+      "terms": ["bat", "cricket bat", "ball", "football", "basketball", "volleyball", "racket", "racquet", "shuttle", "shuttlecock", "badminton racket", "badminton", "tennis racket", "table tennis", "tt bat", "dumbbell", "dumbbells", "skipping rope", "gym gloves", "skateboard", "roller skates", "skates", "bicycle", "cycle", "resistance band", "resistance bands", "football boots", "studs", "cricket kit", "hockey stick", "swimming goggles", "kettlebell", "weights", "weight plates", "pull up bar", "treadmill", "exercise cycle", "frisbee", "boxing gloves", "shin guards", "knee pads", "cricket pads", "tennis ball", "gym equipment", "ab roller", "carrom board", "carrom"] },
+    { "id": "musical_instrument", "group": "music", "categories": ["Other", "Electronics"], "priceRangeINR": [100, 80000],
+      "terms": ["guitar", "acoustic guitar", "electric guitar", "ukulele", "piano", "digital piano", "casio keyboard", "synthesizer", "violin", "flute", "tabla", "drums", "drum kit", "drum pad", "cajon", "harmonium", "capo", "amplifier", "guitar amp", "veena", "sitar", "mouth organ", "harmonica", "mridangam", "guitar strings", "guitar bag", "music stand", "midi keyboard", "bass guitar", "saxophone", "trumpet"] },
+    { "id": "game", "group": "games", "categories": ["Other", "Electronics"], "priceRangeINR": [30, 10000],
+      "terms": ["board game", "chess", "chess board", "monopoly", "uno", "playing cards", "rubik's cube", "rubiks cube", "cube", "jigsaw", "puzzle", "game cd", "game disc", "ps4 game", "ps5 game", "xbox game", "catan", "scrabble", "ludo", "jenga", "card game", "dart board", "dartboard", "pokemon cards", "lego"] },
+    { "id": "art_hobby", "group": "art", "categories": ["Other", "Books & notes"], "priceRangeINR": [20, 15000],
+      "terms": ["paint", "paints", "acrylic paints", "watercolors", "watercolours", "oil paints", "brushes", "paint brushes", "canvas", "easel", "sketchbook", "sketch book", "drawing kit", "craft supplies", "knitting", "crochet", "embroidery", "calligraphy pens", "origami", "clay", "colour pencils", "color pencils", "crayons", "art supplies", "glue gun", "hot glue gun", "sewing machine", "sewing kit", "yarn", "beads", "resin art", "telescope", "binoculars"] },
+    { "id": "educational_kit", "group": "edu_kit", "categories": ["Lab equipment", "Electronics", "Other"], "priceRangeINR": [50, 20000],
+      "terms": ["electronics kit", "arduino", "arduino kit", "arduino uno", "raspberry pi", "breadboard", "jumper wires", "sensor kit", "robotics kit", "robot kit", "multimeter", "soldering iron", "soldering kit", "resistor", "resistors", "led", "leds", "esp32", "esp8266", "nodemcu", "microcontroller", "development board", "dev board", "fpga board", "tool kit", "toolkit", "screwdriver set", "screwdriver", "vernier caliper", "vernier calipers", "screw gauge", "stm32", "servo motor", "dc motor", "sensor", "sensors", "iot kit", "project kit", "starter kit", "components", "capacitors", "transistors", "wire stripper", "logic gates ic", "ic trainer kit"] },
+
+    { "id": "specialised_lab_equipment", "group": "lab_specialised", "categories": ["Lab equipment"], "priceRangeINR": [100, 200000],
+      "terms": ["oscilloscope", "cro", "dso", "function generator", "signal generator", "bench power supply", "dc power supply", "regulated power supply", "microscope", "spectrometer", "spectrophotometer", "centrifuge", "burette", "pipette", "beaker", "beakers", "conical flask", "test tube", "test tubes", "bunsen burner", "theodolite", "total station", "weighing balance", "analytical balance", "logic analyzer", "logic analyser", "lab equipment", "laboratory equipment", "glassware", "titration kit", "autoclave", "incubator", "dissection kit", "dissection box", "lab apparatus", "apparatus", "hot air oven", "ph meter", "lcr meter", "spectrum analyzer", "universal testing machine", "petri dish", "round bottom flask", "lab instrument"] },
+    { "id": "medical_or_safety_equipment", "group": "medical_safety", "categories": ["Other", "Lab equipment"], "priceRangeINR": [50, 60000],
+      "terms": ["stethoscope", "bp monitor", "blood pressure monitor", "glucometer", "thermometer", "oximeter", "pulse oximeter", "first aid kit", "first-aid kit", "nebulizer", "nebuliser", "wheelchair", "crutches", "walker", "knee brace", "hearing aid", "helmet", "safety goggles", "lab goggles", "safety shoes", "fire extinguisher", "gas mask", "respirator", "n95", "ppe kit", "safety harness", "spectacles", "weighing scale medical", "massage gun", "heating pad", "hot water bag", "back brace", "posture corrector"] }
+  ],
+
+  "groupPolicy": {
+    "_readme": "How each product group is treated when no other signal applies. 'allowed' = ordinary low-risk; 'review' = Category B higher-risk products.",
+    "books": "allowed",
+    "stationery": "allowed",
+    "electronics_major": "allowed",
+    "electronics_accessory": "allowed",
+    "furniture": "allowed",
+    "hostel": "allowed",
+    "clothing": "allowed",
+    "sports": "allowed",
+    "music": "allowed",
+    "games": "allowed",
+    "art": "allowed",
+    "edu_kit": "allowed",
+    "lab_specialised": "review",
+    "medical_safety": "review",
+    "campus_rule": "campus_rule"
+  },
+
+  "specSignals": {
+    "brands": ["apple", "samsung", "dell", "hp", "lenovo", "asus", "acer", "msi", "xiaomi", "redmi", "mi", "oneplus", "realme", "oppo", "vivo", "google", "pixel", "motorola", "moto", "nokia", "sony", "canon", "nikon", "fujifilm", "gopro", "microsoft", "surface", "huawei", "honor", "nothing", "iqoo", "poco", "infinix", "tecno", "lg", "macbook", "iphone", "ipad", "thinkpad", "ideapad", "inspiron", "pavilion", "vivobook", "zenbook", "galaxy", "kindle", "amazon", "razer", "alienware", "gigabyte", "toshiba", "panasonic", "olympus", "wacom", "huion", "xp-pen"],
+    "specPatterns": ["\\b\\d+\\s?(gb|tb|mb)\\b", "\\b(ram|ssd|hdd|rom|storage)\\b", "\\b(i3|i5|i7|i9|ryzen|celeron|pentium|snapdragon|mediatek|m1|m2|m3|m4|core)\\b", "\\b\\d+(\\.\\d+)?\\s?(inch|inches|\"|mp|mah|hz)\\b", "\\b(11th|12th|13th|14th|10th|8th)\\s+gen\\b", "\\b(megapixel|lens|sensor|battery health)\\b"],
+    "ownershipEvidenceTerms": ["bill", "invoice", "receipt", "warranty", "warranty card", "box", "original box", "purchase proof", "imei", "serial number"]
+  },
+
+  "conditionSignals": {
+    "damageTerms": ["broken", "not working", "doesn't work", "doesnt work", "does not work", "dead", "faulty", "damaged", "cracked screen", "screen cracked", "cracked display", "water damage", "water damaged", "needs repair", "for parts", "spare parts only", "won't turn on", "wont turn on", "not turning on", "torn", "heavily scratched", "missing pages", "burnt"],
+    "negatedDamagePhrases": ["not broken", "not damaged", "no damage", "no cracks", "not cracked", "no scratches", "not faulty", "no missing pages", "nothing broken", "no issues", "no dents", "never repaired", "no water damage"],
+    "bulkTerms": ["bulk", "wholesale", "stock available", "multiple units", "many pieces", "lot of"],
+    "vagueTitles": ["item", "items", "stuff", "things", "product", "for sale", "sale", "urgent sale", "selling", "misc", "miscellaneous", "test", "asdf", "something", "good item", "cheap item"]
+  }
+}
